@@ -1,3 +1,4 @@
+
 class PIDController:
     def __init__(self, kp, ki, kd, output_min=0.0, output_max=100.0):
         self.kp = kp
@@ -13,8 +14,29 @@ class PIDController:
     def compute(self, setpoint, measurement, dt):
         error = setpoint - measurement
 
-        self.integral += error * dt
         derivative = (error - self.previous_error) / dt
+
+        # Hitung output menggunakan integral saat ini
+        output = (
+            self.kp * error
+            + self.ki * self.integral
+            + self.kd * derivative
+        )
+
+        # Conditional integration untuk mencegah integral windup
+        proposed_integral = self.integral + error * dt
+        proposed_output = (
+            self.kp * error
+            + self.ki * proposed_integral
+            + self.kd * derivative
+        )
+
+        if (
+            self.output_min <= proposed_output <= self.output_max
+            or (proposed_output > self.output_max and error < 0)
+            or (proposed_output < self.output_min and error > 0)
+        ):
+            self.integral = proposed_integral
 
         output = (
             self.kp * error
@@ -37,7 +59,8 @@ if __name__ == "__main__":
 
     output = pid.compute(setpoint, measurement, dt)
 
-    print("=== SIMULASI PID DENGAN BATAS OUTPUT ===")
+    print("=== SIMULASI PID DENGAN ANTI-WINDUP ===")
     print(f"Setpoint    : {setpoint}")
     print(f"Measurement : {measurement}")
     print(f"PID Output  : {output:.2f}")
+    print(f"Integral    : {pid.integral:.2f}")
